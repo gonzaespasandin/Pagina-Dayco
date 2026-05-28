@@ -85,26 +85,6 @@ function ProductForm({ producto, onGuardado, onCancelar }) {
     setSrcCrop(null);
   };
 
-  // Sube una imagen de galería al servidor (endpoint dedicado) y agrega la URL al array
-  const handleSubirImagenGaleria = async (e) => {
-    const archivo = e.target.files[0];
-    if (!archivo) return;
-    setUploadandoGaleria(true);
-    setError('');
-    try {
-      const fd = new FormData();
-      fd.append('imagen', archivo);
-      const resp = await api.post('/productos/upload-imagen', fd);
-      setGaleria(prev => [...prev, { url: resp.data.url, caption: '' }]);
-    } catch (err) {
-      console.error('[ProductForm] Error al subir imagen de galería:', err);
-      setError(err.response?.data?.error || err.message || 'Error al subir imagen de galería. Intentá de nuevo.');
-    } finally {
-      setUploadandoGaleria(false);
-      e.target.value = '';
-    }
-  };
-
   const handleReemplazarImagenGaleria = async (e, index) => {
     const archivo = e.target.files[0];
     if (!archivo) return;
@@ -479,7 +459,6 @@ function ProductForm({ producto, onGuardado, onCancelar }) {
                 ))}
 
                 <div className="pform__galeria-acciones">
-                  {/* Carga múltiple con recorte secuencial */}
                   <input
                     ref={inputMultipleRef}
                     type="file"
@@ -494,20 +473,8 @@ function ProductForm({ producto, onGuardado, onCancelar }) {
                     onClick={() => inputMultipleRef.current?.click()}
                     disabled={uploadandoGaleria || cropperGaleria.abierto}
                   >
-                    {uploadandoGaleria ? 'Subiendo...' : '+ Cargar varias imágenes'}
+                    {uploadandoGaleria ? 'Subiendo...' : '+ Cargar imágenes'}
                   </button>
-
-                  {/* Carga individual sin recorte (flujo original) */}
-                  <label className={`pform__array-add pform__array-add--upload ${uploadandoGaleria ? 'pform__array-add--loading' : ''}`}>
-                    {uploadandoGaleria ? 'Subiendo...' : '+ Subir imagen a galería'}
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={handleSubirImagenGaleria}
-                      style={{ display: 'none' }}
-                      disabled={uploadandoGaleria}
-                    />
-                  </label>
                 </div>
               </>
             )}
