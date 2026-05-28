@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import api from '../../api/axios';
 import IconSelector from './IconSelector';
 import ImageCropperModal from './ImageCropperModal';
+import { useCropperQueue } from './useCropperQueue';
 import './ProductForm.css';
 
 // ─── Helpers para editar arrays de items ────────────────────────────────────
@@ -11,6 +12,12 @@ const actualizarItem = (setter, index, campo, valor) =>
 
 const eliminarItem = (setter, index) =>
   setter(prev => prev.filter((_, i) => i !== index));
+
+const ASPECTOS_GALERIA = [
+  { label: '16:9  Paisaje',   valor: 16 / 9 },
+  { label: '4:3  Horizontal', valor: 4 / 3 },
+  { label: '1:1  Cuadrado',   valor: 1 },
+];
 
 // ─── Componente principal ────────────────────────────────────────────────────
 function ProductForm({ producto, onGuardado, onCancelar }) {
@@ -42,6 +49,10 @@ function ProductForm({ producto, onGuardado, onCancelar }) {
 
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState('');
+
+  // Cola de recorte para carga múltiple de galería
+  const cropperGaleria = useCropperQueue();
+  const inputMultipleRef = useRef(null);
 
   // Al editar un producto existente, cargamos todos sus campos en el estado local.
   // El backend ya nos devuelve los arrays parseados (no como strings).
@@ -111,6 +122,28 @@ function ProductForm({ producto, onGuardado, onCancelar }) {
       setReemplazandoIndex(null);
       e.target.value = '';
     }
+  };
+
+  // Selecciona múltiples archivos, los encola para recorte secuencial,
+  // y sube cada uno al servidor tras confirmar el recorte.
+  const handleSeleccionMultipleGaleria = (e) => {
+    const archivos = Array.from(e.target.files);
+    if (archivos.length === 0) return;
+    cropperGaleria.encolar(archivos, async (archivoRecortado) => {
+      setUploadandoGaleria(true);
+      try {
+        const fd = new FormData();
+        fd.append('imagen', archivoRecortado);
+        const resp = await api.post('/productos/upload-imagen', fd);
+        setGaleria(prev => [...prev, { url: resp.data.url, caption: '' }]);
+      } catch (err) {
+        console.error('[ProductForm] Error al subir imagen de galería (múltiple):', err);
+        setError(err.response?.data?.error || err.message || 'Error al subir imagen. Intentá de nuevo.');
+      } finally {
+        setUploadandoGaleria(false);
+      }
+    });
+    e.target.value = '';
   };
 
   const makeDragHandlers = (section, array, setter) => ({
@@ -192,6 +225,17 @@ function ProductForm({ producto, onGuardado, onCancelar }) {
         onCancelar={() => setSrcCrop(null)}
       />
     )}
+
+    {cropperGaleria.abierto && (
+      <ImageCropperModal
+        imageSrc={cropperGaleria.imagenActual}
+        aspectos={ASPECTOS_GALERIA}
+        titulo="Recortar imagen de galería"
+        onConfirmar={cropperGaleria.aplicarRecorte}
+        onCancelar={cropperGaleria.cancelar}
+      />
+    )}
+
     <div className="pform pform--wide">
 
       <div className="pform__header">
@@ -434,16 +478,37 @@ function ProductForm({ producto, onGuardado, onCancelar }) {
                   </div>
                 ))}
 
-                <label className={`pform__array-add pform__array-add--upload ${uploadandoGaleria ? 'pform__array-add--loading' : ''}`}>
-                  {uploadandoGaleria ? 'Subiendo...' : '+ Subir imagen a galería'}
+                <div className="pform__galeria-acciones">
+                  {/* Carga múltiple con recorte secuencial */}
                   <input
+                    ref={inputMultipleRef}
                     type="file"
                     accept="image/*"
-                    onChange={handleSubirImagenGaleria}
+                    multiple
+                    onChange={handleSeleccionMultipleGaleria}
                     style={{ display: 'none' }}
-                    disabled={uploadandoGaleria}
                   />
-                </label>
+                  <button
+                    type="button"
+                    className="pform__array-add pform__array-add--upload"
+                    onClick={() => inputMultipleRef.current?.click()}
+                    disabled={uploadandoGaleria || cropperGaleria.abierto}
+                  >
+                    {uploadandoGaleria ? 'Subiendo...' : '+ Cargar varias imágenes'}
+                  </button>
+
+                  {/* Carga individual sin recorte (flujo original) */}
+                  <label className={`pform__array-add pform__array-add--upload ${uploadandoGaleria ? 'pform__array-add--loading' : ''}`}>
+                    {uploadandoGaleria ? 'Subiendo...' : '+ Subir imagen a galería'}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleSubirImagenGaleria}
+                      style={{ display: 'none' }}
+                      disabled={uploadandoGaleria}
+                    />
+                  </label>
+                </div>
               </>
             )}
 

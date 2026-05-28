@@ -399,6 +399,13 @@
   cursor: not-allowed;
 }
 
+/* ── Galería: botones de carga agrupados ────────────────── */
+.pform__galeria-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
 /* ── Error ──────────────────────────────────────────────── */
 .pform__error {
   color: #ef4444;
