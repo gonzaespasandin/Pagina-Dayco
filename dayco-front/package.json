@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/prerender-productos.mjs",
+    "build:only": "vite build",
+    "prerender": "node scripts/prerender-productos.mjs",
     "lint": "eslint .",
     "preview": "vite preview"
   },
@@ -14,6 +16,8 @@
     "@fortawesome/free-solid-svg-icons": "^7.2.0",
     "@fortawesome/react-fontawesome": "^3.2.0",
     "axios": "^1.13.6",
+    "embla-carousel-autoplay": "^8.6.0",
+    "embla-carousel-react": "^8.6.0",
     "framer-motion": "^12.35.2",
     "react": "^19.2.0",
     "react-countup": "^6.5.3",
